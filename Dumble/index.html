@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Dumble</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}body{margin:0;background:#000;color:#fff;font-family:Cairo,Tahoma,sans-serif}
+main{max-width:420px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;text-align:center;color:#a855f7}
+input,select,button{font:inherit;min-height:48px;border-radius:12px;border:1px solid #7c3aed;background:#141018;color:#fff;padding:0 14px}
+button{cursor:pointer;background:#7c3aed}button.o{background:#000}
+[hidden]{display:none!important}.c{background:#141018;border:1px solid #2e2245;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.a{width:56px;height:56px;border-radius:28px;background:#3b1d70;display:flex;align-items:center;justify-content:center;font-size:22px}.r button{border-radius:22px}
+.n{position:sticky;bottom:0;display:flex;gap:8px;background:#000;border-top:1px solid #2e2245;padding:10px 0}.n button{flex:1;padding:0 4px}main{box-sizing:border-box;min-height:100vh}.n{margin-top:auto}
+button.x{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #7f1d1d;background:#2a0e12;color:#fca5a5;font-weight:700}
+</style></head><body><main><svg width="130" viewBox="0 0 100 60" fill="#a855f7" role="img" aria-label="دامبل" style="align-self:center"><rect x="2" y="18" width="10" height="24" rx="4"/><rect x="15" y="6" width="14" height="48" rx="5"/><rect x="29" y="26" width="42" height="8"/><rect x="71" y="6" width="14" height="48" rx="5"/><rect x="88" y="18" width="10" height="24" rx="4"/></svg><h1 dir="ltr">Dumble</h1><div id="v" style="display:contents">بيحمّل...</div></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAO7s30CyEe776nlY3rrUtNSuDeKPn7Hd0",authDomain:"dumble-b8839.firebaseapp.com",projectId:"dumble-b8839",appId:"1:96700727157:web:1abd9e46e1cbe686c49d3c"});
+const auth=A.getAuth(app),db=F.getFirestore(app),v=document.getElementById('v');
+let uid,me,stop=null;
+function el(tag,text,props={}){const e=Object.assign(document.createElement(tag),props);if(text)e.textContent=text;return e}
+const run=f=>async()=>{try{await f()}catch(e){console.error(e);alert('حصلت مشكلة: '+(e.code||e.message))}};
+const btn=(t,f,c='')=>el('button',t,{onclick:run(f),className:c});
+const show=(...n)=>{if(stop){stop();stop=null}v.replaceChildren(...n)};
+const input=(ph,type='text',val='')=>el('input','',{placeholder:ph,type,value:val,ariaLabel:ph});
+const select=(label,opts,val)=>{const s=el('select','',{ariaLabel:label});for(const [k,t] of opts)s.append(el('option',t,{value:k}));if(val)s.value=val;return s};
+
+A.onAuthStateChanged(auth,async u=>{try{
+  if(!u)return login();
+  if(!u.emailVerified)return show(el('p','بعتنالك لينك على الإيميل (بص في Spam كمان). افتحه وارجع.'),
+    btn('فعّلت الإيميل',async()=>{await u.reload();await u.getIdToken(true);location.reload()}),
+    btn('خروج',()=>A.signOut(auth),'o'));
+  uid=u.uid;me=(await F.getDoc(F.doc(db,'users',uid))).data();
+  me?home():profile();
+}catch(e){show(el('p','حصلت مشكلة: '+(e.code||e.message)))}});
+
+function login(){const m=input('الإيميل','email'),p=input('الباسورد (6 على الأقل)','password');
+  show(el('p','يلا نتمرن',{style:'text-align:center;margin:0;font-size:20px;color:#c4b5fd'}),el('p','متتمرنش لوحدك',{style:'text-align:center;margin:0;color:#a1a1aa'}),el('p','البرنامج غير مسؤول عن اي مقابلات خارج الجيم',{style:'text-align:center;margin:0;font-size:18px;color:#c4b5fd'}),m,p,btn('دخول',()=>A.signInWithEmailAndPassword(auth,m.value,p.value)),
+  btn('حساب جديد',async()=>{const c=await A.createUserWithEmailAndPassword(auth,m.value,p.value);await A.sendEmailVerification(c.user)},'o'),btn('نسيت الباسورد؟',async()=>{await A.sendPasswordResetEmail(auth,m.value);alert('لو الإيميل مسجل هيوصلك لينك')},'o'))}
+
+function profile(){const n=input('اسمك','text',me?.name),a=input('سنك','number',me?.age),g=input('اسم الجيم والمنطقة','text',me?.gym);
+  const s=select('النوع',[['m','ولد'],['f','بنت']],me?.gender),l=select('مستواك',[['مبتدئ','مبتدئ'],['متوسط','متوسط'],['محترف','محترف']],me?.level);
+  const p=select('تتمرن مع',[['all','أتمرن مع الكل'],['m','ولاد بس'],['f','بنات بس']],me?.pref);
+  show(n,a,s,l,g,p,btn('حفظ',async()=>{const d={name:n.value.trim(),age:Math.floor(+a.value),gender:s.value,level:l.value,gym:g.value.trim(),pref:p.value};
+    if(!d.name||!d.gym||d.age<18)return alert('اكتب كل البيانات، والسن 18 أو أكتر');
+    await F.setDoc(F.doc(db,'users',uid),d);me=d;home()}))}
+
+const fits=(x,y)=>x.pref==='all'||x.pref===y.gender;
+
+async function home(){show(el('p','بيحمّل...'));
+  const [us,rq,bl]=await Promise.all([F.getDocs(F.query(F.collection(db,'users'),F.limit(100))),
+    F.getDocs(F.query(F.collection(db,'requests'),F.where('users','array-contains',uid))),
+    F.getDocs(F.collection(db,'users',uid,'blocked'))]);
+  const req={};rq.forEach(d=>req[d.data().users.find(x=>x!==uid)]={id:d.id,...d.data()});
+  const blocked=new Set(bl.docs.map(d=>d.id));
+  const bar=el('div','',{className:'r'}),chips=el('div','',{className:'r'}),cards=[];
+  const filter=k=>{for(const b of chips.children)b.className=b.dataset.k===k?'':'o';for(const c of cards)c.hidden=!!k&&c.dataset.g!==k;c_=k};let c_='';
+  for(const [k,t] of [['','الكل'],['m','ولاد بس'],['f','بنات بس']]){const b=btn(t,async()=>filter(k));b.dataset.k=k;chips.append(b)}
+  const n=rq.docs.filter(d=>d.data().to===uid&&d.data().status==='pending').length;
+  bar.append(btn('البروفايل',profile,'o'),btn('تحديث',home,'o'),btn('خروج',()=>A.signOut(auth),'o'));
+  const nodes=[bar,el('b','شركاء قريبين منك'),chips];
+  us.forEach(d=>{const o=d.data(),id=d.id,r=req[id];
+    if(id===uid||blocked.has(id)||(!r&&!(fits(me,o)&&fits(o,me))))return;
+    const c=el('div','',{className:'c'});
+    c.dataset.g=o.gender;const top=el('div','',{className:'r'});
+    top.append(el('div',o.name[0],{className:'a'}),el('b',o.name+' · '+o.age));c.append(top,el('span',o.level+' · '+o.gym));
+    if(!r)c.append(btn('اطلب تمرينة',async()=>{const users=[uid,id].sort();
+      await F.setDoc(F.doc(db,'requests',users.join('_')),{users,from:uid,to:id,status:'pending'});home()}));
+    else if(r.status==='accepted')c.append(btn('افتح الشات',()=>chat(r.id,o.name)));
+    else if(r.to===uid)c.append(btn('اقبل',async()=>{await F.updateDoc(F.doc(db,'requests',r.id),{status:'accepted'});home()}),
+      btn('ارفض',async()=>{await F.deleteDoc(F.doc(db,'requests',r.id));home()},'o'));
+    else c.append(el('span','مستني الرد ⏳'));
+    c.append(btn('بلوك / إبلاغ',async()=>{const why=prompt('هتعمل بلوك. لو عايز تبلّغ كمان اكتب السبب:');if(why===null)return;
+      if(why.trim())await F.addDoc(F.collection(db,'reports'),{from:uid,about:id,why:why.trim().slice(0,500)});
+      await F.setDoc(F.doc(db,'users',uid,'blocked',id),{});
+      if(r)await F.deleteDoc(F.doc(db,'requests',r.id));home()},'x'));
+    c.lastChild.insertAdjacentHTML('afterbegin','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="3" aria-hidden="true" style="vertical-align:middle;margin-inline-end:6px"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 18.4L18.4 5.6"/></svg>');
+    nodes.push(c);cards.push(c)});
+  if(!cards.length)nodes.push(el('p','لسه مفيش حد مناسب. ابعت اللينك لصحابك في الجيم.'));
+  nodes.push(nav('home',n));filter('');show(...nodes)}
+
+async function requests(){show(el('p','بيحمّل...'));
+  const rq=await F.getDocs(F.query(F.collection(db,'requests'),F.where('users','array-contains',uid)));
+  const nodes=[el('b','طلبات التمرين')];
+  for(const d of rq.docs){const r=d.data();if(r.to!==uid||r.status!=='pending')continue;
+    const o=(await F.getDoc(F.doc(db,'users',r.from))).data();if(!o)continue;
+    const c=el('div','',{className:'c'}),row=el('div','',{className:'r'});
+    row.append(btn('قبول',async()=>{await F.updateDoc(d.ref,{status:'accepted'});chat(d.id,o.name)}),
+      btn('رفض',async()=>{await F.deleteDoc(d.ref);requests()},'o'));
+    c.append(el('b',o.name+' · '+o.age),el('span',o.level+' · '+o.gym),row);nodes.push(c)}
+  if(nodes.length===1)nodes.push(el('p','مفيش طلبات جديدة.'));
+  nodes.push(nav('requests',nodes.filter(x=>x.className==='c').length));
+  show(...nodes)}
+
+const ICON={requests:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M2 11.5L12 3l10 8.5M17.5 7V4.5"/><path fill="currentColor" stroke="none" d="M5 12.5L12 6.8l7 5.7V21h-5v-5h-4v5H5z"/></svg>',messages:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>'};
+function nav(at,n){const bar=el('nav','',{className:'n'});
+  for(const [k,t,f] of [['requests','الطلبات'+(n?' ('+n+')':''),requests],['home','الرئيسية',home],['messages','الرسايل',messages]])
+    {const b=btn(t,f,k===at?'':'o');b.insertAdjacentHTML('afterbegin',ICON[k]);bar.append(b)}
+  return bar}
+
+async function messages(){show(el('p','بيحمّل...'));
+  const rq=await F.getDocs(F.query(F.collection(db,'requests'),F.where('users','array-contains',uid)));
+  const nodes=[el('b','الرسايل')];
+  for(const d of rq.docs){const r=d.data();if(r.status!=='accepted')continue;
+    const o=(await F.getDoc(F.doc(db,'users',r.users.find(x=>x!==uid)))).data();
+    if(o)nodes.push(btn(o.name,()=>chat(d.id,o.name),'o'))}
+  if(nodes.length===1)nodes.push(el('p','لسه مفيش محادثات.'));
+  const n=rq.docs.filter(d=>d.data().to===uid&&d.data().status==='pending').length;
+  nodes.push(nav('messages',n));show(...nodes)}
+
+function chat(rid,name){const list=el('div','',{className:'c'}),t=input('اكتب رسالة'),ref=F.collection(db,'requests',rid,'messages');
+  show(btn('رجوع',messages,'o'),el('b',name),list,t,btn('ابعت',async()=>{const text=t.value.trim();if(!text)return;t.value='';
+    await F.addDoc(ref,{from:uid,text:text.slice(0,500),at:F.serverTimestamp()})}));
+  stop=F.onSnapshot(F.query(ref,F.orderBy('at')),s=>list.replaceChildren(...s.docs.map(d=>el('div',(d.data().from===uid?'أنا: ':name+': ')+d.data().text))),
+    ()=>list.replaceChildren(el('div','الشات مش متاح')))}
+</script></body></html>
