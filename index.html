@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Dumble</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>تمرينة</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark}body{margin:0;background:#000;color:#fff;font-family:Cairo,Tahoma,sans-serif}
 main{max-width:420px;margin:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
@@ -9,9 +9,11 @@ input,select,button{font:inherit;min-height:48px;border-radius:12px;border:1px s
 button{cursor:pointer;background:#7c3aed}button.o{background:#000}
 [hidden]{display:none!important}.c{background:#141018;border:1px solid #2e2245;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
 .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.a{width:56px;height:56px;border-radius:28px;background:#3b1d70;display:flex;align-items:center;justify-content:center;font-size:22px}.r button{border-radius:22px}
-.n{position:sticky;bottom:0;display:flex;gap:8px;background:#000;border-top:1px solid #2e2245;padding:10px 0}.n button{flex:1;padding:0 4px}main{box-sizing:border-box;min-height:100vh}.n{margin-top:auto}
+.n{position:sticky;bottom:0;display:flex;gap:8px;background:#000;border-top:1px solid #2e2245;padding:10px 0}.n button{flex:1;min-width:0;padding:0 2px;font-size:13px}main{box-sizing:border-box;min-height:100vh}.n{margin-top:auto}
 button.x{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #7f1d1d;background:#2a0e12;color:#fca5a5;font-weight:700}
-</style></head><body><main><svg width="130" viewBox="0 0 100 60" fill="#a855f7" role="img" aria-label="دامبل" style="align-self:center"><rect x="2" y="18" width="10" height="24" rx="4"/><rect x="15" y="6" width="14" height="48" rx="5"/><rect x="29" y="26" width="42" height="8"/><rect x="71" y="6" width="14" height="48" rx="5"/><rect x="88" y="18" width="10" height="24" rx="4"/></svg><h1 dir="ltr">Dumble</h1><div id="v" style="display:contents">بيحمّل...</div></main>
+button.f{position:sticky;bottom:76px;align-self:flex-end;margin-top:auto;border-radius:24px;padding:0 24px}button.f+.n{margin-top:0}
+.msgs{display:flex;flex-direction:column;gap:8px;min-height:40vh}.me,.them{max-width:75%;padding:10px 14px;border-radius:16px;overflow-wrap:anywhere}.me{background:#7c3aed;align-self:flex-start}.them{background:#1e1a26;align-self:flex-end}.th{height:100px;border-radius:12px;background:#1e1430;color:#a855f7;font-size:34px;display:flex;align-items:center;justify-content:center}
+</style></head><body><main><svg width="130" viewBox="0 0 100 60" fill="#a855f7" role="img" aria-label="دامبل" style="align-self:center"><rect x="2" y="18" width="10" height="24" rx="4"/><rect x="15" y="6" width="14" height="48" rx="5"/><rect x="29" y="26" width="42" height="8"/><rect x="71" y="6" width="14" height="48" rx="5"/><rect x="88" y="18" width="10" height="24" rx="4"/></svg><h1>تمرينة</h1><div id="v" style="display:contents">بيحمّل...</div></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -22,8 +24,13 @@ let uid,me,stop=null;
 function el(tag,text,props={}){const e=Object.assign(document.createElement(tag),props);if(text)e.textContent=text;return e}
 const run=f=>async()=>{try{await f()}catch(e){console.error(e);alert('حصلت مشكلة: '+(e.code||e.message))}};
 const btn=(t,f,c='')=>el('button',t,{onclick:run(f),className:c});
-const show=(...n)=>{if(stop){stop();stop=null}v.replaceChildren(...n)};
+const show=(...n)=>{if(stop){stop();stop=null}v.replaceChildren(...n);
+  if(n.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    document.querySelector('main').animate([{opacity:0,transform:'translateX(-24px)'},{opacity:1,transform:'none'}],{duration:250,easing:'ease-out'})};
 const input=(ph,type='text',val='')=>el('input','',{placeholder:ph,type,value:val,ariaLabel:ph});
+const chips=(items,val)=>{const box=el('div','',{className:'r',value:val||items[0][0]});
+  for(const [k,t] of items){const b=el('button',t,{type:'button',className:k===box.value?'':'o'});
+    b.onclick=()=>{box.value=k;for(const x of box.children)x.className=x===b?'':'o'};box.append(b)}return box};
 const select=(label,opts,val)=>{const s=el('select','',{ariaLabel:label});for(const [k,t] of opts)s.append(el('option',t,{value:k}));if(val)s.value=val;return s};
 
 A.onAuthStateChanged(auth,async u=>{try{
@@ -35,14 +42,20 @@ A.onAuthStateChanged(auth,async u=>{try{
   me?home():profile();
 }catch(e){show(el('p','حصلت مشكلة: '+(e.code||e.message)))}});
 
-function login(){const m=input('الإيميل','email'),p=input('الباسورد (6 على الأقل)','password');
-  show(el('p','يلا نتمرن',{style:'text-align:center;margin:0;font-size:20px;color:#c4b5fd'}),el('p','متتمرنش لوحدك',{style:'text-align:center;margin:0;color:#a1a1aa'}),el('p','البرنامج غير مسؤول عن اي مقابلات خارج الجيم',{style:'text-align:center;margin:0;font-size:18px;color:#c4b5fd'}),m,p,btn('دخول',()=>A.signInWithEmailAndPassword(auth,m.value,p.value)),
-  btn('حساب جديد',async()=>{const c=await A.createUserWithEmailAndPassword(auth,m.value,p.value);await A.sendEmailVerification(c.user)},'o'),btn('نسيت الباسورد؟',async()=>{await A.sendPasswordResetEmail(auth,m.value);alert('لو الإيميل مسجل هيوصلك لينك')},'o'))}
+function login(){const tag=(t,st)=>el('p',t,{style:'text-align:center;margin:0;'+st});
+  show(tag('يلا نتمرن','font-size:20px;color:#c4b5fd'),tag('متتمرنش لوحدك','color:#a1a1aa'),tag('البرنامج غير مسؤول عن اي مقابلات خارج الجيم','font-size:18px;color:#c4b5fd'),
+    btn('اعمل حساب جديد',async()=>form(true)),btn('تسجيل الدخول',async()=>form(false),'o'))}
+function form(isNew){const m=input('الإيميل','email'),p=input('الباسورد (6 على الأقل)','password');
+  const nodes=[el('b',isNew?'حساب جديد':'تسجيل الدخول'),m,p,btn(isNew?'اعمل الحساب':'دخول',async()=>{
+    if(!isNew)return A.signInWithEmailAndPassword(auth,m.value,p.value);
+    const c=await A.createUserWithEmailAndPassword(auth,m.value,p.value);await A.sendEmailVerification(c.user)})];
+  if(!isNew)nodes.push(btn('نسيت الباسورد؟',async()=>{await A.sendPasswordResetEmail(auth,m.value);alert('لو الإيميل مسجل هيوصلك لينك')},'o'));
+  show(...nodes,btn('رجوع',async()=>login(),'o'))}
 
 function profile(){const n=input('اسمك','text',me?.name),a=input('سنك','number',me?.age),g=input('اسم الجيم والمنطقة','text',me?.gym);
-  const s=select('النوع',[['m','ولد'],['f','بنت']],me?.gender),l=select('مستواك',[['مبتدئ','مبتدئ'],['متوسط','متوسط'],['محترف','محترف']],me?.level);
-  const p=select('تتمرن مع',[['all','أتمرن مع الكل'],['m','ولاد بس'],['f','بنات بس']],me?.pref);
-  show(n,a,s,l,g,p,btn('حفظ',async()=>{const d={name:n.value.trim(),age:Math.floor(+a.value),gender:s.value,level:l.value,gym:g.value.trim(),pref:p.value};
+  const s=select('النوع',[['m','ولد'],['f','بنت']],me?.gender),l=chips([['مبتدئ','مبتدئ'],['متوسط','متوسط'],['محترف','محترف']],me?.level),go=chips([['تضخيم','تضخيم'],['تخسيس','تخسيس'],['لياقة','لياقة']],me?.goal);
+  const p=chips([['all','الكل'],['m','ولاد بس'],['f','بنات بس']],me?.pref);
+  show(el('b','البروفايل بتاعك'),el('div',(me?.name||'؟')[0],{className:'a',style:'align-self:center;width:96px;height:96px;border-radius:48px'}),n,a,s,el('b','مستواك'),l,el('b','هدفك'),go,g,el('b','تحب تتمرن مع'),p,btn('حفظ',async()=>{const d={name:n.value.trim(),age:Math.floor(+a.value),gender:s.value,level:l.value,gym:g.value.trim(),pref:p.value,goal:go.value};
     if(!d.name||!d.gym||d.age<18)return alert('اكتب كل البيانات، والسن 18 أو أكتر');
     await F.setDoc(F.doc(db,'users',uid),d);me=d;home()}))}
 
@@ -59,12 +72,12 @@ async function home(){show(el('p','بيحمّل...'));
   for(const [k,t] of [['','الكل'],['m','ولاد بس'],['f','بنات بس']]){const b=btn(t,async()=>filter(k));b.dataset.k=k;chips.append(b)}
   const n=rq.docs.filter(d=>d.data().to===uid&&d.data().status==='pending').length;
   bar.append(btn('البروفايل',profile,'o'),btn('تحديث',home,'o'),btn('خروج',()=>A.signOut(auth),'o'));
-  const nodes=[bar,el('b','شركاء قريبين منك'),chips];
+  const nodes=[bar,el('h2','شركاء قريبين منك',{style:'margin:0'}),chips];
   us.forEach(d=>{const o=d.data(),id=d.id,r=req[id];
     if(id===uid||blocked.has(id)||(!r&&!(fits(me,o)&&fits(o,me))))return;
     const c=el('div','',{className:'c'});
     c.dataset.g=o.gender;const top=el('div','',{className:'r'});
-    top.append(el('div',o.name[0],{className:'a'}),el('b',o.name+' · '+o.age));c.append(top,el('span',o.level+' · '+o.gym));
+    top.append(el('div',o.name[0],{className:'a'}),el('b',o.name+' · '+o.age));c.append(top,el('span',[o.level,o.goal,o.gym].filter(Boolean).join(' · ')));
     if(!r)c.append(btn('اطلب تمرينة',async()=>{const users=[uid,id].sort();
       await F.setDoc(F.doc(db,'requests',users.join('_')),{users,from:uid,to:id,status:'pending'});home()}));
     else if(r.status==='accepted')c.append(btn('افتح الشات',()=>chat(r.id,o.name)));
@@ -88,14 +101,14 @@ async function requests(){show(el('p','بيحمّل...'));
     const c=el('div','',{className:'c'}),row=el('div','',{className:'r'});
     row.append(btn('قبول',async()=>{await F.updateDoc(d.ref,{status:'accepted'});chat(d.id,o.name)}),
       btn('رفض',async()=>{await F.deleteDoc(d.ref);requests()},'o'));
-    c.append(el('b',o.name+' · '+o.age),el('span',o.level+' · '+o.gym),row);nodes.push(c)}
+    c.append(el('b',o.name+' · '+o.age),el('span',[o.level,o.goal,o.gym].filter(Boolean).join(' · ')),row);nodes.push(c)}
   if(nodes.length===1)nodes.push(el('p','مفيش طلبات جديدة.'));
   nodes.push(nav('requests',nodes.filter(x=>x.className==='c').length));
   show(...nodes)}
 
-const ICON={requests:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M2 11.5L12 3l10 8.5M17.5 7V4.5"/><path fill="currentColor" stroke="none" d="M5 12.5L12 6.8l7 5.7V21h-5v-5h-4v5H5z"/></svg>',messages:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>'};
+const ICON={reels:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM3 8h18M9 3l3 5M15 3l3 5M10 11.5l5 3-5 3z"/></svg>',history:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></svg>',requests:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>',home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M2 11.5L12 3l10 8.5M17.5 7V4.5"/><path fill="currentColor" stroke="none" d="M5 12.5L12 6.8l7 5.7V21h-5v-5h-4v5H5z"/></svg>',messages:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:4px auto 0"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg>'};
 function nav(at,n){const bar=el('nav','',{className:'n'});
-  for(const [k,t,f] of [['requests','الطلبات'+(n?' ('+n+')':''),requests],['home','الرئيسية',home],['messages','الرسايل',messages]])
+  for(const [k,t,f] of [['history','السجل',history],['requests','الطلبات'+(n?' ('+n+')':''),requests],['home','الرئيسية',home],['messages','الرسايل',messages],['reels','ريلز',reels]])
     {const b=btn(t,f,k===at?'':'o');b.insertAdjacentHTML('afterbegin',ICON[k]);bar.append(b)}
   return bar}
 
@@ -109,9 +122,47 @@ async function messages(){show(el('p','بيحمّل...'));
   const n=rq.docs.filter(d=>d.data().to===uid&&d.data().status==='pending').length;
   nodes.push(nav('messages',n));show(...nodes)}
 
-function chat(rid,name){const list=el('div','',{className:'c'}),t=input('اكتب رسالة'),ref=F.collection(db,'requests',rid,'messages');
-  show(btn('رجوع',messages,'o'),el('b',name),list,t,btn('ابعت',async()=>{const text=t.value.trim();if(!text)return;t.value='';
-    await F.addDoc(ref,{from:uid,text:text.slice(0,500),at:F.serverTimestamp()})}));
-  stop=F.onSnapshot(F.query(ref,F.orderBy('at')),s=>list.replaceChildren(...s.docs.map(d=>el('div',(d.data().from===uid?'أنا: ':name+': ')+d.data().text))),
+async function history(){show(el('p','بيحمّل...'));
+  const rq=await F.getDocs(F.query(F.collection(db,'requests'),F.where('users','array-contains',uid)));
+  const nodes=[el('b','الناس اللي اتمرنت معاها')];
+  for(const d of rq.docs){const r=d.data();if(r.status!=='accepted')continue;
+    const o=(await F.getDoc(F.doc(db,'users',r.users.find(x=>x!==uid)))).data();if(!o)continue;
+    const c=el('div','',{className:'c'});
+    c.append(el('b',o.name+' · '+o.age),el('span',[o.level,o.goal,o.gym].filter(Boolean).join(' · ')),btn('ابعت رسالة',()=>chat(d.id,o.name)));nodes.push(c)}
+  if(nodes.length===1)nodes.push(el('p','لسه ما اتمرنتش مع حد.'));
+  const n=rq.docs.filter(d=>d.data().to===uid&&d.data().status==='pending').length;
+  nodes.push(nav('history',n));show(...nodes)}
+
+const SITES=/^https:\/\/(www\.|m\.|vm\.|vt\.)?(youtube\.com|youtu\.be|tiktok\.com|instagram\.com|facebook\.com|fb\.watch)\//;
+async function reels(){show(el('p','بيحمّل...'));
+  const [rs,bl]=await Promise.all([F.getDocs(F.query(F.collection(db,'reels'),F.orderBy('at','desc'),F.limit(50))),
+    F.getDocs(F.collection(db,'users',uid,'blocked'))]);
+  const blocked=new Set(bl.docs.map(d=>d.id)),search=input('ابحث','search');
+  const nodes=[el('b','ريلز'),search],cards=[];
+  search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const c of cards)c.hidden=!c.dataset.q.includes(q)};
+  for(const d of rs.docs){const r=d.data();if(blocked.has(r.from)||!SITES.test(r.url))continue;
+    const host=new URL(r.url).hostname,c=el('div','',{className:'c'});
+    c.dataset.q=(r.name+' '+(r.desc||'')).toLowerCase();cards.push(c);
+    c.append(el('b',r.name),el('div','▶',{className:'th'}),el('span',r.desc||''),el('a','▶ شوف الفيديو ('+host+')',{href:r.url,target:'_blank',rel:'noopener noreferrer',style:'color:#c4b5fd'}));
+    if(r.from===uid)c.append(btn('امسح',async()=>{await F.deleteDoc(d.ref);reels()},'o'));
+    else c.append(btn('إبلاغ',async()=>{const why=prompt('سبب البلاغ:');if(!why||!why.trim())return;
+      await F.addDoc(F.collection(db,'reports'),{from:uid,about:r.from,why:('ريلز '+r.url+' : '+why.trim()).slice(0,500)});alert('البلاغ اتبعت')},'x'));
+    nodes.push(c)}
+  nodes.push(btn('نشر',post,'f'),nav('reels'));show(...nodes)}
+
+function post(){const link=input('لينك الفيديو','url'),desc=input('الوصف');desc.maxLength=200;
+  show(btn('رجوع',reels,'o'),el('b','فيديو جديد'),link,desc,btn('انشر',async()=>{const url=(link.value.match(/https:\/\/\S+/)||[''])[0];
+    if(!SITES.test(url)||url.length>300)return alert('حط لينك من يوتيوب أو تيكتوك أو انستا أو فيسبوك');
+    await F.addDoc(F.collection(db,'reels'),{from:uid,name:me.name,url,desc:desc.value.trim().slice(0,200),at:F.serverTimestamp()});reels()}))}
+
+function chat(rid,name){const list=el('div','',{className:'msgs'}),t=input('اكتب رسالة'),ref=F.collection(db,'requests',rid,'messages');
+  const other=rid.split('_').find(x=>x!==uid),head=el('div','',{className:'r',style:'justify-content:space-between'});
+  const ban=btn('🚫 بلوك / إبلاغ',async()=>{const why=prompt('هتعمل بلوك. لو عايز تبلّغ كمان اكتب السبب:');if(why===null)return;
+    if(why.trim())await F.addDoc(F.collection(db,'reports'),{from:uid,about:other,why:why.trim().slice(0,500)});
+    await F.setDoc(F.doc(db,'users',uid,'blocked',other),{});await F.deleteDoc(F.doc(db,'requests',rid));home()},'x');
+  head.append(el('h2',name,{style:'margin:0'}),ban);
+  show(head,el('div',name+' والطلب بينكم اتقبل · المقابلة في الجيم',{className:'c'}),list,t,btn('ابعت',async()=>{const text=t.value.trim();if(!text)return;t.value='';
+    await F.addDoc(ref,{from:uid,text:text.slice(0,500),at:F.serverTimestamp()})}),btn('رجوع',messages,'o'));
+  stop=F.onSnapshot(F.query(ref,F.orderBy('at')),s=>list.replaceChildren(...s.docs.map(d=>el('div',d.data().text,{className:d.data().from===uid?'me':'them'}))),
     ()=>list.replaceChildren(el('div','الشات مش متاح')))}
 </script></body></html>
